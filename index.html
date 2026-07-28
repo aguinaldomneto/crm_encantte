@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Manifesto de Envios</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Archivo+Black&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --kraft: #E7DCC4;
+    --kraft-dark: #D8CAA8;
+    --ink: #202A33;
+    --ink-soft: #5B6670;
+    --stamp: #B3402F;
+    --stamp-dark: #8F2F21;
+    --sage: #5C7A5E;
+    --sage-bg: #E1E9DE;
+    --gold: #A8781F;
+    --gold-bg: #F1E6C8;
+    --paper: #FBF7EE;
+    --line: #C7B992;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--kraft);
+    background-image:
+      radial-gradient(circle at 1px 1px, rgba(0,0,0,0.04) 1px, transparent 0);
+    background-size: 14px 14px;
+    color:var(--ink);
+    font-family:'Space Mono', monospace;
+    padding: 20px;
+    min-height:100vh;
+  }
+  .wrap{max-width:1100px;margin:0 auto;}
+
+  header{
+    background:var(--paper);
+    border:2px solid var(--ink);
+    padding:20px 24px;
+    position:relative;
+    box-shadow: 6px 6px 0 rgba(32,42,51,0.15);
+  }
+  header::after{
+    content:"";
+    position:absolute; left:0; right:0; bottom:-8px; height:8px;
+    background-image: radial-gradient(circle, var(--kraft) 3.5px, transparent 3.6px);
+    background-size: 14px 14px;
+    background-position: -3px 0;
+  }
+  .title-row{display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap;}
+  h1{
+    font-family:'Archivo Black', sans-serif;
+    font-size: 26px;
+    letter-spacing: 0.5px;
+    margin:0 0 4px 0;
+    text-transform:uppercase;
+  }
+  .sub{color:var(--ink-soft); font-size:12px; letter-spacing:0.5px;}
+  .stamp-badge{
+    border:3px solid var(--stamp);
+    color:var(--stamp);
+    font-family:'Archivo Black', sans-serif;
+    font-size:13px;
+    padding:8px 14px;
+    transform: rotate(-4deg);
+    border-radius:4px;
+    white-space:nowrap;
+    letter-spacing:1px;
+  }
+
+  .controls{
+    display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:16px;
+  }
+  .btn{
+    font-family:'Space Mono', monospace; font-weight:700;
+    background:var(--ink); color:var(--paper);
+    border:2px solid var(--ink);
+    padding:10px 16px; cursor:pointer; font-size:13px;
+    letter-spacing:0.5px; text-transform:uppercase;
+    transition: all .12s ease;
+  }
+  .btn:hover{ background:var(--paper); color:var(--ink); }
+  .btn.secondary{ background:var(--paper); color:var(--ink); }
+  .btn.secondary:hover{ background:var(--ink); color:var(--paper); }
+  .btn.danger{ border-color:var(--stamp); color:var(--stamp); background:var(--paper);}
+  .btn.danger:hover{ background:var(--stamp); color:var(--paper);}
+  input[type=file]{ display:none; }
+  input[type=text]{
+    font-family:'Space Mono', monospace;
+    border:2px solid var(--ink);
+    background:var(--paper);
+    padding:9px 12px; font-size:13px; flex:1; min-width:180px;
+  }
+
+  /* View switcher */
+  #storageBanner{
+    margin-top:14px; padding:11px 14px; font-size:12px; line-height:1.5;
+    border:2px solid var(--stamp); background:#F9E5DF; color:#6B2115;
+  }
+  #storageBanner b{ display:block; margin-bottom:2px; font-size:12.5px; }
+  #storageBanner.ok{ border-color:var(--sage); background:var(--sage-bg); color:#2E4A30; }
+
+  .view-switch{ display:flex; gap:0; margin-top:22px; border:2px solid var(--ink); width:fit-content; }
+  .view-btn{
+    padding:10px 20px; cursor:pointer; font-size:12px; font-weight:700;
+    text-transform:uppercase; letter-spacing:0.5px; background:var(--paper); color:var(--ink-soft);
+    border-right:2px solid var(--ink);
+  }
+  .view-btn:last-child{ border-right:none; }
+  .view-btn.active{ background:var(--ink); color:var(--paper); }
+  .view-btn.disabled{ cursor:not-allowed; opacity:0.5; }
+
+  /* Stats strip */
+  .stats{
+    display:grid; grid-template-columns:repeat(auto-fit, minmax(140px,1fr));
+    gap:2px; margin:18px 0; background:var(--ink);
+    border:2px solid var(--ink);
+  }
+  .stat{
+    background:var(--paper); padding:14px 16px;
+  }
+  .stat .num{font-family:'Archivo Black', sans-serif; font-size:26px; line-height:1;}
+  .stat.hot .num{ color:var(--stamp); }
+  .stat.done .num{ color:var(--sage); }
+  .stat.money .num{ color:var(--gold); }
+  .stat .lbl{font-size:10px; letter-spacing:1px; text-transform:uppercase; color:var(--ink-soft); margin-top:4px;}
+
+  /* Tabs */
+  .tabs{ display:flex; gap:0; margin-top:20px; border-bottom:2px solid var(--ink); }
+  .tab{
+    padding:10px 18px; cursor:pointer; font-size:12px; letter-spacing:0.5px;
+    text-transform:uppercase; font-weight:700; color:var(--ink-soft);
+    border:2px solid transparent; border-bottom:none; margin-bottom:-2px;
+  }
+  .tab.active{ color:var(--ink); background:var(--paper); border-color:var(--ink); }
+
+  /* Table */
+  .tablewrap{ background:var(--paper); border:2px solid var(--ink); border-top:none; overflow-x:auto; }
+  table{ width:100%; border-collapse:collapse; font-size:12.5px; min-width:900px;}
+  thead th{
+    text-align:left; padding:10px 10px; background:var(--ink); color:var(--paper);
+    font-size:10px; letter-spacing:0.8px; text-transform:uppercase; position:sticky; top:0;
+  }
+  tbody tr{ border-bottom:1px dashed var(--line); }
+  tbody tr:hover{ background:var(--sage-bg); }
+  tbody tr.overdue{ background:#F6E3DE; }
+  tbody tr.today{ background:#FBEFD4; }
+  tbody tr.done{ opacity:0.45; }
+  tbody td{ padding:9px 10px; vertical-align:top; }
+  .date-cell{ white-space:nowrap; font-weight:700; }
+  .date-cell.overdue-txt{ color:var(--stamp); }
+  .date-cell.today-txt{ color:#8A6215; }
+  .qty-pill{
+    display:inline-block; background:var(--ink); color:var(--paper);
+    padding:1px 7px; border-radius:10px; font-size:11px; font-weight:700;
+  }
+  .grp-pill{
+    display:inline-block; background:var(--sage); color:var(--paper);
+    padding:1px 7px; border-radius:10px; font-size:11px; margin-left:4px;
+  }
+  .note-input{
+    width:100%; min-width:120px; border:1px solid var(--line); background:var(--paper);
+    font-family:'Space Mono', monospace; font-size:12px; padding:5px 6px;
+  }
+  .obs{ font-size:11.5px; color:var(--ink-soft); font-style:italic; }
+  .ship-btn{
+    border:2px solid var(--sage); color:var(--sage); background:var(--paper);
+    font-family:'Space Mono',monospace; font-weight:700; font-size:11px;
+    padding:5px 9px; cursor:pointer; white-space:nowrap;
+  }
+  .ship-btn.done{ background:var(--sage); color:var(--paper); }
+  .empty{ padding:50px 20px; text-align:center; color:var(--ink-soft); }
+  .empty b{ display:block; font-family:'Archivo Black',sans-serif; font-size:16px; color:var(--ink); margin-bottom:8px;}
+
+  /* Lucro view */
+  .lucro-note{
+    background:var(--gold-bg); border:2px dashed var(--gold); color:#6B4E10;
+    padding:12px 16px; font-size:12px; margin:18px 0; line-height:1.5;
+  }
+  .period-switch{ display:flex; gap:0; border:2px solid var(--ink); width:fit-content; margin-top:6px;}
+  .period-btn{
+    padding:8px 16px; cursor:pointer; font-size:11px; font-weight:700;
+    text-transform:uppercase; background:var(--paper); color:var(--ink-soft);
+    border-right:2px solid var(--ink);
+  }
+  .period-btn:last-child{ border-right:none; }
+  .period-btn.active{ background:var(--ink); color:var(--paper); }
+  .liq-cell{ font-weight:700; color:var(--gold); }
+  .fee-cell{ color:var(--stamp); }
+  .bar-cell{ position:relative; }
+  .bar-track{ background:var(--kraft-dark); height:16px; position:relative; overflow:hidden; }
+  .bar-fill{ background:var(--gold); height:100%; }
+
+  /* Estoque view */
+  .panel{
+    background:var(--paper); border:2px solid var(--ink); padding:18px 20px; margin-top:18px;
+  }
+  .panel h2{
+    font-family:'Archivo Black', sans-serif; font-size:15px; text-transform:uppercase;
+    margin:0 0 4px 0; letter-spacing:0.5px;
+  }
+  .panel .panel-sub{ font-size:11.5px; color:var(--ink-soft); margin-bottom:14px; }
+  .form-row{ display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end; margin-bottom:12px; }
+  .field{ display:flex; flex-direction:column; gap:4px; }
+  .field label{ font-size:9.5px; text-transform:uppercase; letter-spacing:0.5px; color:var(--ink-soft); }
+  .field input, .field select{
+    font-family:'Space Mono', monospace; font-size:12.5px; padding:8px 9px;
+    border:1.5px solid var(--ink); background:var(--paper); min-width:110px;
+  }
+  .field.grow{ flex:1; min-width:160px; }
+  .field.grow input{ width:100%; }
+  .mini-table{ width:100%; border-collapse:collapse; font-size:12px; margin-top:6px; }
+  .mini-table th{
+    text-align:left; background:var(--kraft-dark); padding:7px 8px; font-size:9.5px;
+    text-transform:uppercase; letter-spacing:0.5px;
+  }
+  .mini-table td{ padding:7px 8px; border-bottom:1px dashed var(--line); vertical-align:middle; }
+  .mini-table input[type=text], .mini-table input[type=number]{
+    width:100%; border:1px solid var(--line); background:var(--paper);
+    font-family:'Space Mono',monospace; font-size:12px; padding:5px 6px;
+  }
+  .unit-cost{ color:var(--gold); font-weight:700; white-space:nowrap; }
+  .del-btn{
+    border:1.5px solid var(--stamp); color:var(--stamp); background:var(--paper);
+    font-family:'Space Mono',monospace; font-size:10.5px; font-weight:700;
+    padding:4px 8px; cursor:pointer; white-space:nowrap;
+  }
+  .del-btn:hover{ background:var(--stamp); color:var(--paper); }
+  .recipe-card{
+    border:2px solid var(--ink); background:var(--paper); margin-bottom:16px;
+  }
+  .recipe-head{
+    display:flex; justify-content:space-between; align-items:center;
+    background:var(--ink); color:var(--paper); padding:9px 14px;
+  }
+  .recipe-head .rname{ font-weight:700; font-size:13px; text-transform:uppercase; letter-spacing:0.3px;}
+  .recipe-body{ padding:12px 14px; }
+  .recipe-total{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:10px 14px; background:var(--gold-bg); border-top:2px dashed var(--gold);
+    font-weight:700;
+  }
+  .recipe-total .val{ color:var(--gold); font-family:'Archivo Black',sans-serif; font-size:17px; }
+  .comp-row{ display:flex; gap:8px; align-items:center; margin-bottom:6px; }
+  .comp-row select{ flex:2; }
+  .comp-row input{ flex:1; min-width:70px; }
+  .comp-cost{ font-size:11px; color:var(--ink-soft); white-space:nowrap; min-width:70px; text-align:right; }
+  .new-recipe-box{ border:2px dashed var(--line); padding:14px; margin-top:10px; }
+
+  footer{ margin-top:14px; font-size:11px; color:var(--ink-soft); text-align:center; }
+
+  @media (max-width:640px){
+    h1{font-size:20px;}
+    .stamp-badge{font-size:11px; padding:6px 10px;}
+    table{font-size:11.5px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="title-row">
+      <div>
+        <h1>Manifesto de Envios</h1>
+        <div class="sub">Encantte Papelaria &middot; controle de pedidos Shopee</div>
+      </div>
+      <div class="stamp-badge" id="dateStamp">--/--/----</div>
+    </div>
+    <div id="storageBanner" style="display:none;"></div>
+    <div class="controls">
+      <button class="btn" id="uploadBtn">⇪ Subir planilha (.xlsx)</button>
+      <input type="file" id="fileInput" accept=".xlsx,.xls">
+      <input type="text" id="search" placeholder="buscar produto, compradora, destinatária...">
+      <button class="btn secondary" id="backupBtn">⇩ Baixar backup</button>
+      <button class="btn secondary" id="restoreBtn">⇧ Restaurar backup</button>
+      <input type="file" id="restoreInput" accept=".json">
+      <button class="btn danger" id="clearAllBtn">Limpar tudo</button>
+    </div>
+    <div class="view-switch">
+      <div class="view-btn active" data-view="envios">📦 Envios</div>
+      <div class="view-btn" data-view="lucro">💰 Lucro</div>
+      <div class="view-btn" data-view="estoque">🧵 Estoque</div>
+    </div>
+  </header>
+
+  <!-- ===== VIEW: ENVIOS ===== -->
+  <div id="viewEnvios">
+    <div class="stats" id="stats"></div>
+
+    <div class="tabs" id="tabs">
+      <div class="tab active" data-tab="hoje">Enviar hoje</div>
+      <div class="tab" data-tab="pendentes">Todos pendentes</div>
+      <div class="tab" data-tab="enviados">Enviados</div>
+    </div>
+
+    <div class="tablewrap">
+      <table id="ordersTable">
+        <thead>
+          <tr>
+            <th style="width:30px"></th>
+            <th>Envio até</th>
+            <th>Produto</th>
+            <th>Variação</th>
+            <th>Qtd</th>
+            <th>Compradora</th>
+            <th>Destinatária</th>
+            <th>Obs. compradora</th>
+            <th>Nota</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+      <div class="empty" id="emptyMsg" style="display:none;">
+        <b>Nenhum pedido ainda</b>
+        Baixe a planilha "Pedidos a enviar" no Painel do Vendedor Shopee e clique em "Subir planilha".
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== VIEW: LUCRO ===== -->
+  <div id="viewLucro" style="display:none;">
+    <div class="lucro-note">
+      <b>Como calculo isso:</b> somo o <i>Valor Total</i> de cada pedido (o que a compradora pagou) e o <i>Total global</i> (o que efetivamente cai na sua conta, já descontando comissão e taxa de serviço da Shopee). Pedidos cancelados não entram na conta.<br>
+      Isso ainda é o <b>líquido recebido da Shopee</b>, não o lucro final — falta descontar o custo do material de cada produto. Isso entra na próxima etapa, quando montarmos o controle de estoque com custo por produto.
+    </div>
+    <div class="stats" id="lucroStats"></div>
+    <div class="period-switch" id="periodSwitch">
+      <div class="period-btn active" data-period="dia">Por dia</div>
+      <div class="period-btn" data-period="mes">Por mês</div>
+    </div>
+    <div class="tablewrap" style="margin-top:0;">
+      <table id="lucroTable">
+        <thead>
+          <tr id="lucroHead">
+            <th>Período</th>
+            <th>Pedidos</th>
+            <th>Itens</th>
+            <th>Faturamento bruto</th>
+            <th>Taxas Shopee</th>
+            <th>Líquido recebido</th>
+            <th style="width:120px">Proporção</th>
+          </tr>
+        </thead>
+        <tbody id="lucroBody"></tbody>
+      </table>
+      <div class="empty" id="lucroEmptyMsg" style="display:none;">
+        <b>Sem dados de vendas ainda</b>
+        Suba a planilha de pedidos pra eu calcular o que você faturou e recebeu líquido por dia e por mês.
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== VIEW: ESTOQUE ===== -->
+  <div id="viewEstoque" style="display:none;">
+    <div class="panel">
+      <h2>Matérias-primas</h2>
+      <div class="panel-sub">Cadastre pelo preço que você pagou pelo pacote/lote — eu calculo o custo por unidade sozinho.</div>
+      <div class="form-row">
+        <div class="field grow"><label>Material</label><input type="text" id="matNome" placeholder="ex: Papel Panamá"></div>
+        <div class="field"><label>Preço pago (R$)</label><input type="number" id="matPreco" step="0.01" min="0" placeholder="0.00"></div>
+        <div class="field"><label>Qtd. no pacote</label><input type="number" id="matQtd" step="0.01" min="0.01" placeholder="ex: 10"></div>
+        <div class="field"><label>Unidade</label><input type="text" id="matUnidade" placeholder="folha, cm, un, conjunto..."></div>
+        <button class="btn" id="addMatBtn">+ Adicionar</button>
+      </div>
+      <table class="mini-table" id="matTable">
+        <thead><tr><th>Material</th><th>Preço pago</th><th>Qtd. pacote</th><th>Unidade</th><th>Custo/unidade</th><th></th></tr></thead>
+        <tbody id="matBody"></tbody>
+      </table>
+      <div class="empty" id="matEmpty" style="display:none; padding:20px;">Nenhum material cadastrado ainda.</div>
+    </div>
+
+    <div class="panel">
+      <h2>Receitas (ficha técnica dos produtos)</h2>
+      <div class="panel-sub">Monte a lista de materiais que cada produto consome, com a quantidade usada. O custo total é somado automaticamente. Se a mesma peça muda de acordo com o pedido (ex: 25 ou 50 folhas), crie uma receita separada pra cada versão.</div>
+      <div id="recipesList"></div>
+      <div class="new-recipe-box">
+        <div class="form-row">
+          <div class="field grow"><label>Nome da receita/produto</label><input type="text" id="newRecipeName" placeholder="ex: Álbum A5 - 25 folhas"></div>
+          <button class="btn" id="addRecipeBtn">+ Criar receita</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>dados compartilhados entre quem acessa este link &middot; suba a planilha sempre que exportar novos pedidos da Shopee</footer>
+</div>
+
+<script>
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbzk_YmYS0tICzHg1XTwwnf87l8tW3B-TsIEqQDFoxG344b9EMUqEw9OwgxLn-SBMXPKQA/exec';
+const GAS_TOKEN = 'RkIoAh-M0NTpdOVwMHwDg0YWODDp4dab';
+
+const STORE_KEY = 'orders-data-v1';
+let DB = { lines: {} }; // lineId -> {...}
+let currentTab = 'hoje';
+let currentView = 'envios';
+let currentPeriod = 'dia';
+
+function todayStr(){
+  const d = new Date();
+  return d.toISOString().slice(0,10);
+}
+document.getElementById('dateStamp').textContent = new Date().toLocaleDateString('pt-BR');
+
+function parseDateLoose(v){
+  if(!v) return null;
+  if(v instanceof Date) return v;
+  const s = String(v).trim();
+  const m = s.match(/(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/);
+  if(m) return new Date(parseInt(m[1]), parseInt(m[2])-1, parseInt(m[3]), m[4]?parseInt(m[4]):12, m[5]?parseInt(m[5]):0);
+  return null;
+}
+function dateOnlyStr(d){ if(!d) return ''; return d.toISOString().slice(0,10); }
+function fmtDate(d){ if(!d) return '—'; return d.toLocaleDateString('pt-BR'); }
+function fmtMoney(n){
+  return 'R$ ' + (n||0).toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+
+let STORAGE_OK = true;
+
+function setBanner(ok, msg){
+  const banner = document.getElementById('storageBanner');
+  banner.style.display = 'block';
+  banner.className = ok ? 'ok' : '';
+  banner.innerHTML = msg;
+}
+
+async function gasLoad(){
+  const res = await fetch(GAS_URL + '?action=load&token=' + encodeURIComponent(GAS_TOKEN));
+  const json = await res.json();
+  if(json.error) throw new Error(json.error);
+  return json.data || {};
+}
+async function gasSave(data){
+  const res = await fetch(GAS_URL, {
+    method: 'POST',
+    headers: {'Content-Type': 'text/plain;charset=utf-8'},
+    body: JSON.stringify({ action: 'save', token: GAS_TOKEN, data })
+  });
+  const json = await res.json();
+  if(json.error) throw new Error(json.error);
+  return json;
+}
+
+async function loadAll(){
+  try{
+    const data = await gasLoad();
+    DB = data.orders && data.orders.lines ? data.orders : { lines: {} };
+    ESTOQUE = data.estoque || { materiais: {}, receitas: {} };
+    if(!ESTOQUE.materiais) ESTOQUE.materiais = {};
+    if(!ESTOQUE.receitas) ESTOQUE.receitas = {};
+    STORAGE_OK = true;
+    setBanner(true, '🟢 Conectado à sua planilha do Google — os dados são salvos automaticamente ali.');
+  }catch(e){
+    console.error('load error', e);
+    STORAGE_OK = false;
+    setBanner(false, `<b>⚠ Não consegui conectar com a planilha do Google</b>
+      Confira se a URL do Apps Script está correta e se a implantação está ativa. Enquanto isso os dados não estão sendo salvos — use "⇩ Baixar backup" antes de fechar.`);
+  }
+}
+
+async function saveAll(){
+  if(!STORAGE_OK) return;
+  try{
+    await gasSave({ orders: DB, estoque: ESTOQUE });
+  }catch(e){
+    console.error('save error', e);
+    STORAGE_OK = false;
+    setBanner(false, `<b>⚠ Perdi a conexão com a planilha ao tentar salvar</b>
+      Suas últimas alterações podem não ter sido gravadas. Baixe um backup agora pra não arriscar, e verifique sua internet ou a implantação do Apps Script.`);
+  }
+}
+
+async function loadDB(){ /* mantido por compatibilidade; loadAll() já carrega tudo */ }
+async function saveDB(){ await saveAll(); }
+
+document.getElementById('uploadBtn').addEventListener('click', ()=> document.getElementById('fileInput').click());
+document.getElementById('fileInput').addEventListener('change', handleFile);
+
+function handleFile(ev){
+  const file = ev.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e){
+    try{
+      const data = new Uint8Array(e.target.result);
+      const wb = XLSX.read(data, {type:'array', cellDates:true});
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, {defval:''});
+      ingestRows(rows);
+    }catch(err){
+      alert('Não consegui ler essa planilha. Confira se é o arquivo exportado da Shopee ("Pedidos a enviar").');
+      console.error(err);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+  ev.target.value = '';
+}
+
+function col(row, ...names){
+  for(const n of names){
+    if(row[n] !== undefined && row[n] !== '') return row[n];
+  }
+  return '';
+}
+function num(v){
+  if(v === '' || v === undefined || v === null) return 0;
+  const n = parseFloat(String(v).replace(',', '.'));
+  return isNaN(n) ? 0 : n;
+}
+
+function ingestRows(rows){
+  let added = 0, updated = 0;
+  const now = Date.now();
+  for(const row of rows){
+    const pedidoId = col(row, 'ID do pedido');
+    if(!pedidoId) continue;
+    const variacao = col(row, 'Nome da variação');
+    const lineId = pedidoId + '::' + variacao;
+    const dataEnvioRaw = col(row, 'Data prevista de envio');
+    const dataEnvioDate = parseDateLoose(dataEnvioRaw);
+    const dataPagamentoRaw = col(row, 'Hora do pagamento do pedido', 'Data de criação do pedido');
+    const dataPagamentoDate = parseDateLoose(dataPagamentoRaw);
+    const produto = col(row, 'Nome do Produto');
+    const qtd = num(col(row, 'Quantidade')) || 1;
+    const numProdutos = num(col(row, 'Número de produtos pedidos')) || 1;
+    const comprador = col(row, 'Nome de usuário (comprador)');
+    const destinatario = col(row, 'Nome do destinatário');
+    const obs = col(row, 'Observação do comprador');
+    const notaSheet = col(row, 'Nota');
+    const status = col(row, 'Status do pedido');
+    const statusDevolucao = col(row, 'Status da Devolução / Reembolso');
+
+    const subtotalProduto = num(col(row, 'Subtotal do produto'));
+    const valorTotal = num(col(row, 'Valor Total'));
+    const totalGlobal = num(col(row, 'Total global'));
+    const taxaComissaoLiq = num(col(row, 'Taxa de comissão líquida'));
+    const taxaServicoLiq = num(col(row, 'Taxa de serviço líquida'));
+
+    const existing = DB.lines[lineId];
+    const nota = existing && existing.nota ? existing.nota : (notaSheet || '');
+    const enviado = existing ? existing.enviado : false;
+
+    DB.lines[lineId] = {
+      pedidoId,
+      dataEnvio: dataEnvioDate ? dataEnvioDate.toISOString() : (dataEnvioRaw||''),
+      dataPagamento: dataPagamentoDate ? dataPagamentoDate.toISOString() : '',
+      produto, variacao, qtd, numProdutos,
+      comprador, destinatario, obs, nota, enviado,
+      status, statusDevolucao,
+      subtotalProduto, valorTotal, totalGlobal, taxaComissaoLiq, taxaServicoLiq,
+      updatedAt: now
+    };
+    existing ? updated++ : added++;
+  }
+  saveDB().then(()=>{ render(); renderLucro(); });
+  alert(`Planilha importada: ${added} pedido(s) novos, ${updated} atualizado(s).`);
+}
+
+document.getElementById('backupBtn').addEventListener('click', ()=>{
+  const backup = {
+    exportedAt: new Date().toISOString(),
+    orders: DB,
+    estoque: ESTOQUE
+  };
+  const blob = new Blob([JSON.stringify(backup, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const stamp = new Date().toISOString().slice(0,10);
+  a.href = url;
+  a.download = `backup-manifesto-envios-${stamp}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+});
+
+document.getElementById('restoreBtn').addEventListener('click', ()=> document.getElementById('restoreInput').click());
+document.getElementById('restoreInput').addEventListener('change', (ev)=>{
+  const file = ev.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = async (e)=>{
+    try{
+      const backup = JSON.parse(e.target.result);
+      if(!backup.orders && !backup.estoque){ alert('Esse arquivo não parece ser um backup válido.'); return; }
+      if(!confirm('Isso vai SUBSTITUIR os dados atuais (pedidos, materiais e receitas) pelos do backup. Continuar?')) return;
+      if(backup.orders) DB = backup.orders;
+      if(backup.estoque) ESTOQUE = backup.estoque;
+      await saveDB();
+      await saveEstoque();
+      render(); renderLucro(); renderEstoque();
+      alert('Backup restaurado com sucesso.');
+    }catch(err){
+      alert('Não consegui ler esse arquivo de backup.');
+      console.error(err);
+    }
+  };
+  reader.readAsText(file);
+  ev.target.value = '';
+});
+
+document.getElementById('clearAllBtn').addEventListener('click', async ()=>{
+  if(!confirm('Isso vai apagar TODOS os pedidos salvos. Tem certeza? (dica: baixe um backup antes)')) return;
+  DB = { lines: {} };
+  await saveDB();
+  render(); renderLucro();
+});
+
+document.getElementById('search').addEventListener('input', render);
+
+document.getElementById('tabs').addEventListener('click', (e)=>{
+  const t = e.target.closest('.tab');
+  if(!t) return;
+  currentTab = t.dataset.tab;
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active', x===t));
+  render();
+});
+
+document.querySelectorAll('.view-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    if(btn.classList.contains('disabled')) return;
+    currentView = btn.dataset.view;
+    document.querySelectorAll('.view-btn').forEach(b=>b.classList.toggle('active', b===btn));
+    document.getElementById('viewEnvios').style.display = currentView==='envios' ? '' : 'none';
+    document.getElementById('viewLucro').style.display = currentView==='lucro' ? '' : 'none';
+    document.getElementById('viewEstoque').style.display = currentView==='estoque' ? '' : 'none';
+    if(currentView==='lucro') renderLucro();
+    if(currentView==='estoque') renderEstoque();
+  });
+});
+
+document.getElementById('periodSwitch').addEventListener('click', (e)=>{
+  const b = e.target.closest('.period-btn');
+  if(!b) return;
+  currentPeriod = b.dataset.period;
+  document.querySelectorAll('.period-btn').forEach(x=>x.classList.toggle('active', x===b));
+  renderLucro();
+});
+
+function getLinesArray(){
+  return Object.entries(DB.lines).map(([id, v])=>({id, ...v}));
+}
+
+/* ===================== ENVIOS VIEW ===================== */
+function render(){
+  const all = getLinesArray();
+  const today = todayStr();
+  const search = document.getElementById('search').value.trim().toLowerCase();
+
+  const groupCount = {};
+  all.forEach(l=>{ groupCount[l.pedidoId] = (groupCount[l.pedidoId]||0)+1; });
+
+  let list = all.filter(l=>{
+    if(search){
+      const hay = (l.produto+' '+l.variacao+' '+l.comprador+' '+l.destinatario).toLowerCase();
+      if(!hay.includes(search)) return false;
+    }
+    const dStr = l.dataEnvio ? dateOnlyStr(new Date(l.dataEnvio)) : '';
+    if(currentTab === 'hoje'){
+      return !l.enviado && dStr && dStr <= today;
+    }else if(currentTab === 'pendentes'){
+      return !l.enviado;
+    }else{
+      return l.enviado;
+    }
+  });
+
+  list.sort((a,b)=> (a.dataEnvio||'').localeCompare(b.dataEnvio||''));
+
+  const pendentes = all.filter(l=>!l.enviado);
+  const hojeCount = pendentes.filter(l=>{
+    const dStr = l.dataEnvio ? dateOnlyStr(new Date(l.dataEnvio)) : '';
+    return dStr && dStr <= today;
+  }).length;
+  const enviadosCount = all.filter(l=>l.enviado).length;
+  document.getElementById('stats').innerHTML = `
+    <div class="stat hot"><div class="num">${hojeCount}</div><div class="lbl">Enviar hoje</div></div>
+    <div class="stat"><div class="num">${pendentes.length}</div><div class="lbl">Pendentes</div></div>
+    <div class="stat done"><div class="num">${enviadosCount}</div><div class="lbl">Enviados</div></div>
+    <div class="stat"><div class="num">${all.length}</div><div class="lbl">Total no manifesto</div></div>
+  `;
+
+  const tbody = document.getElementById('tbody');
+  const emptyMsg = document.getElementById('emptyMsg');
+  tbody.innerHTML = '';
+
+  if(all.length === 0){
+    emptyMsg.style.display = 'block';
+    document.getElementById('ordersTable').style.display = 'none';
+    return;
+  }else{
+    emptyMsg.style.display = 'none';
+    document.getElementById('ordersTable').style.display = '';
+  }
+
+  if(list.length === 0){
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td colspan="10" style="padding:30px;text-align:center;color:var(--ink-soft)">Nada por aqui nesta aba.</td>`;
+    tbody.appendChild(tr);
+    return;
+  }
+
+  const seenInGroup = {};
+  for(const l of list){
+    const d = l.dataEnvio ? new Date(l.dataEnvio) : null;
+    const dStr = d ? dateOnlyStr(d) : '';
+    const isOverdue = !l.enviado && dStr && dStr < today;
+    const isToday = !l.enviado && dStr === today;
+
+    seenInGroup[l.pedidoId] = (seenInGroup[l.pedidoId]||0)+1;
+    const gCount = groupCount[l.pedidoId];
+
+    const tr = document.createElement('tr');
+    tr.className = (l.enviado ? 'done ' : '') + (isOverdue ? 'overdue' : (isToday ? 'today' : ''));
+    const dateClass = isOverdue ? 'overdue-txt' : (isToday ? 'today-txt' : '');
+    tr.innerHTML = `
+      <td><input type="checkbox" class="shipcheck" ${l.enviado?'checked':''} data-id="${l.id}"></td>
+      <td class="date-cell ${dateClass}">${fmtDate(d)}</td>
+      <td>${escapeHtml(l.produto)}</td>
+      <td>${escapeHtml(l.variacao)}</td>
+      <td><span class="qty-pill">${l.qtd}x</span>${gCount>1?`<span class="grp-pill">${seenInGroup[l.pedidoId]}/${gCount} do pedido</span>`:''}</td>
+      <td>${escapeHtml(l.comprador)}</td>
+      <td>${escapeHtml(l.destinatario)}</td>
+      <td class="obs">${escapeHtml(l.obs)||''}</td>
+      <td><input type="text" class="note-input" data-id="${l.id}" value="${escapeAttr(l.nota)}" placeholder="anotar..."></td>
+      <td><button class="ship-btn ${l.enviado?'done':''}" data-id="${l.id}">${l.enviado?'✓ enviado':'marcar enviado'}</button></td>
+    `;
+    tbody.appendChild(tr);
+  }
+
+  tbody.querySelectorAll('.shipcheck').forEach(cb=>{
+    cb.addEventListener('change', async (e)=>{
+      const id = e.target.dataset.id;
+      DB.lines[id].enviado = e.target.checked;
+      await saveDB();
+      render();
+    });
+  });
+  tbody.querySelectorAll('.ship-btn').forEach(btn=>{
+    btn.addEventListener('click', async (e)=>{
+      const id = e.target.dataset.id;
+      DB.lines[id].enviado = !DB.lines[id].enviado;
+      await saveDB();
+      render();
+    });
+  });
+  tbody.querySelectorAll('.note-input').forEach(inp=>{
+    inp.addEventListener('change', async (e)=>{
+      const id = e.target.dataset.id;
+      DB.lines[id].nota = e.target.value;
+      await saveDB();
+    });
+  });
+}
+
+/* ===================== LUCRO VIEW ===================== */
+function isCancelled(order){
+  const s = (order.status||'').toLowerCase();
+  return s.includes('cancel');
+}
+
+function buildOrderAgg(){
+  // Order-level totals are duplicated across every line item of the same
+  // order in the Shopee export, so we take ONE representative per pedidoId.
+  const all = getLinesArray();
+  const byOrder = {};
+  for(const l of all){
+    if(!byOrder[l.pedidoId]) byOrder[l.pedidoId] = l;
+  }
+  const itemCountByOrder = {};
+  all.forEach(l=>{ itemCountByOrder[l.pedidoId] = (itemCountByOrder[l.pedidoId]||0) + l.qtd; });
+
+  return Object.values(byOrder)
+    .filter(o => !isCancelled(o) && o.dataPagamento)
+    .map(o => ({
+      pedidoId: o.pedidoId,
+      data: new Date(o.dataPagamento),
+      valorTotal: o.valorTotal,
+      totalGlobal: o.totalGlobal,
+      taxas: (o.taxaComissaoLiq||0) + (o.taxaServicoLiq||0),
+      itens: itemCountByOrder[o.pedidoId] || 0
+    }));
+}
+
+function renderLucro(){
+  const orders = buildOrderAgg();
+  const today = todayStr();
+  const thisMonth = today.slice(0,7);
+
+  const hojeOrders = orders.filter(o => dateOnlyStr(o.data) === today);
+  const mesOrders = orders.filter(o => dateOnlyStr(o.data).slice(0,7) === thisMonth);
+  const sum = (arr, key) => arr.reduce((s,o)=> s + o[key], 0);
+
+  document.getElementById('lucroStats').innerHTML = `
+    <div class="stat money"><div class="num">${fmtMoney(sum(hojeOrders,'totalGlobal'))}</div><div class="lbl">Líquido hoje</div></div>
+    <div class="stat money"><div class="num">${fmtMoney(sum(mesOrders,'totalGlobal'))}</div><div class="lbl">Líquido este mês</div></div>
+    <div class="stat"><div class="num">${fmtMoney(sum(orders,'valorTotal'))}</div><div class="lbl">Faturamento bruto total</div></div>
+    <div class="stat"><div class="num">${orders.length}</div><div class="lbl">Pedidos válidos</div></div>
+  `;
+
+  const tbody = document.getElementById('lucroBody');
+  const emptyMsg = document.getElementById('lucroEmptyMsg');
+  tbody.innerHTML = '';
+
+  if(orders.length === 0){
+    emptyMsg.style.display = 'block';
+    document.getElementById('lucroTable').style.display = 'none';
+    return;
+  }else{
+    emptyMsg.style.display = 'none';
+    document.getElementById('lucroTable').style.display = '';
+  }
+
+  // group by day or month
+  const groups = {};
+  for(const o of orders){
+    const key = currentPeriod === 'dia' ? dateOnlyStr(o.data) : dateOnlyStr(o.data).slice(0,7);
+    if(!groups[key]) groups[key] = { pedidos:0, itens:0, bruto:0, taxas:0, liquido:0 };
+    groups[key].pedidos += 1;
+    groups[key].itens += o.itens;
+    groups[key].bruto += o.valorTotal;
+    groups[key].taxas += o.taxas;
+    groups[key].liquido += o.totalGlobal;
+  }
+  const keys = Object.keys(groups).sort().reverse();
+  const maxLiquido = Math.max(...keys.map(k=>groups[k].liquido), 1);
+
+  const monthNames = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+  function labelFor(key){
+    if(currentPeriod === 'dia'){
+      const [y,m,d] = key.split('-');
+      return `${d}/${m}/${y}`;
+    }else{
+      const [y,m] = key.split('-');
+      return `${monthNames[parseInt(m)-1]}/${y}`;
+    }
+  }
+
+  for(const key of keys){
+    const g = groups[key];
+    const pct = Math.round((g.liquido / maxLiquido) * 100);
+    const isToday = currentPeriod==='dia' && key===today;
+    const isThisMonth = currentPeriod==='mes' && key===thisMonth;
+    const tr = document.createElement('tr');
+    if(isToday || isThisMonth) tr.className = 'today';
+    tr.innerHTML = `
+      <td class="date-cell">${labelFor(key)}${(isToday?' · hoje':'')}${(isThisMonth?' · este mês':'')}</td>
+      <td>${g.pedidos}</td>
+      <td>${g.itens}</td>
+      <td>${fmtMoney(g.bruto)}</td>
+      <td class="fee-cell">- ${fmtMoney(g.taxas)}</td>
+      <td class="liq-cell">${fmtMoney(g.liquido)}</td>
+      <td class="bar-cell"><div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div></td>
+    `;
+    tbody.appendChild(tr);
+  }
+}
+
+function escapeHtml(s){
+  if(s===undefined||s===null) return '';
+  return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function escapeAttr(s){ return escapeHtml(s); }
+
+/* ===================== ESTOQUE VIEW (materiais + receitas) ===================== */
+let ESTOQUE = { materiais: {}, receitas: {} };
+
+async function loadEstoque(){ /* já carregado por loadAll() */ }
+async function saveEstoque(){ await saveAll(); }
+function uid(){ return 'id' + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+
+function custoUnitario(mat){
+  if(!mat || !mat.qtd) return 0;
+  return mat.preco / mat.qtd;
+}
+function custoReceita(rec){
+  if(!rec || !rec.itens) return 0;
+  return rec.itens.reduce((s, it)=>{
+    const mat = ESTOQUE.materiais[it.materialId];
+    return s + (mat ? custoUnitario(mat) * it.qtd : 0);
+  }, 0);
+}
+
+document.getElementById('addMatBtn').addEventListener('click', async ()=>{
+  const nome = document.getElementById('matNome').value.trim();
+  const preco = parseFloat(document.getElementById('matPreco').value);
+  const qtd = parseFloat(document.getElementById('matQtd').value);
+  const unidade = document.getElementById('matUnidade').value.trim() || 'un';
+  if(!nome || isNaN(preco) || isNaN(qtd) || qtd <= 0){
+    alert('Preenche nome, preço pago e quantidade do pacote (maior que zero).');
+    return;
+  }
+  const id = uid();
+  ESTOQUE.materiais[id] = { nome, preco, qtd, unidade };
+  await saveEstoque();
+  document.getElementById('matNome').value = '';
+  document.getElementById('matPreco').value = '';
+  document.getElementById('matQtd').value = '';
+  document.getElementById('matUnidade').value = '';
+  renderEstoque();
+});
+
+document.getElementById('addRecipeBtn').addEventListener('click', async ()=>{
+  const nome = document.getElementById('newRecipeName').value.trim();
+  if(!nome){ alert('Dá um nome pra receita, tipo "Álbum A5 - 25 folhas".'); return; }
+  const id = uid();
+  ESTOQUE.receitas[id] = { nome, itens: [] };
+  await saveEstoque();
+  document.getElementById('newRecipeName').value = '';
+  renderEstoque();
+});
+
+function renderEstoque(){
+  renderMateriais();
+  renderReceitas();
+}
+
+function renderMateriais(){
+  const mats = Object.entries(ESTOQUE.materiais);
+  const body = document.getElementById('matBody');
+  const empty = document.getElementById('matEmpty');
+  body.innerHTML = '';
+  document.getElementById('matTable').style.display = mats.length ? '' : 'none';
+  empty.style.display = mats.length ? 'none' : 'block';
+
+  for(const [id, m] of mats){
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><input type="text" class="mat-edit" data-id="${id}" data-field="nome" value="${escapeAttr(m.nome)}"></td>
+      <td><input type="number" step="0.01" class="mat-edit" data-id="${id}" data-field="preco" value="${m.preco}"></td>
+      <td><input type="number" step="0.01" class="mat-edit" data-id="${id}" data-field="qtd" value="${m.qtd}"></td>
+      <td><input type="text" class="mat-edit" data-id="${id}" data-field="unidade" value="${escapeAttr(m.unidade)}"></td>
+      <td class="unit-cost">${fmtMoney(custoUnitario(m))}/${escapeHtml(m.unidade)}</td>
+      <td><button class="del-btn" data-id="${id}">excluir</button></td>
+    `;
+    body.appendChild(tr);
+  }
+
+  body.querySelectorAll('.mat-edit').forEach(inp=>{
+    inp.addEventListener('change', async (e)=>{
+      const id = e.target.dataset.id, field = e.target.dataset.field;
+      let val = e.target.value;
+      if(field==='preco' || field==='qtd') val = parseFloat(val) || 0;
+      ESTOQUE.materiais[id][field] = val;
+      await saveEstoque();
+      renderEstoque();
+    });
+  });
+  body.querySelectorAll('.del-btn').forEach(btn=>{
+    btn.addEventListener('click', async (e)=>{
+      const id = e.target.dataset.id;
+      const inUse = Object.values(ESTOQUE.receitas).some(r => r.itens.some(it=>it.materialId===id));
+      if(inUse && !confirm('Esse material está usado em alguma receita. Excluir mesmo assim?')) return;
+      delete ESTOQUE.materiais[id];
+      Object.values(ESTOQUE.receitas).forEach(r=>{ r.itens = r.itens.filter(it=>it.materialId!==id); });
+      await saveEstoque();
+      renderEstoque();
+    });
+  });
+}
+
+function renderReceitas(){
+  const list = document.getElementById('recipesList');
+  list.innerHTML = '';
+  const matOptions = Object.entries(ESTOQUE.materiais);
+
+  for(const [rid, rec] of Object.entries(ESTOQUE.receitas)){
+    const card = document.createElement('div');
+    card.className = 'recipe-card';
+    const total = custoReceita(rec);
+
+    let itemsHtml = rec.itens.map((it, idx)=>{
+      const mat = ESTOQUE.materiais[it.materialId];
+      const lineCost = mat ? custoUnitario(mat) * it.qtd : 0;
+      const options = matOptions.map(([id,m])=>
+        `<option value="${id}" ${id===it.materialId?'selected':''}>${escapeHtml(m.nome)} (${fmtMoney(custoUnitario(m))}/${escapeHtml(m.unidade)})</option>`
+      ).join('');
+      return `
+        <div class="comp-row">
+          <select class="comp-mat" data-rid="${rid}" data-idx="${idx}">
+            <option value="">selecionar material...</option>
+            ${options}
+          </select>
+          <input type="number" step="0.01" class="comp-qty" data-rid="${rid}" data-idx="${idx}" value="${it.qtd}" placeholder="qtd">
+          <span class="comp-cost">${fmtMoney(lineCost)}</span>
+          <button class="del-btn" data-rid="${rid}" data-idx="${idx}" data-action="delitem">×</button>
+        </div>
+      `;
+    }).join('');
+
+    card.innerHTML = `
+      <div class="recipe-head">
+        <span class="rname">${escapeHtml(rec.nome)}</span>
+        <button class="del-btn" style="border-color:var(--paper); color:var(--paper);" data-rid="${rid}" data-action="delrecipe">excluir receita</button>
+      </div>
+      <div class="recipe-body">
+        ${itemsHtml || '<div style="font-size:12px;color:var(--ink-soft);margin-bottom:8px;">Nenhum material adicionado ainda.</div>'}
+        <button class="btn secondary" style="margin-top:6px; padding:7px 12px; font-size:11px;" data-rid="${rid}" data-action="additem">+ material</button>
+      </div>
+      <div class="recipe-total">
+        <span>Custo total do produto</span>
+        <span class="val">${fmtMoney(total)}</span>
+      </div>
+    `;
+    list.appendChild(card);
+  }
+
+  list.querySelectorAll('.comp-mat').forEach(sel=>{
+    sel.addEventListener('change', async (e)=>{
+      const rid = e.target.dataset.rid, idx = parseInt(e.target.dataset.idx);
+      ESTOQUE.receitas[rid].itens[idx].materialId = e.target.value;
+      await saveEstoque();
+      renderEstoque();
+    });
+  });
+  list.querySelectorAll('.comp-qty').forEach(inp=>{
+    inp.addEventListener('change', async (e)=>{
+      const rid = e.target.dataset.rid, idx = parseInt(e.target.dataset.idx);
+      ESTOQUE.receitas[rid].itens[idx].qtd = parseFloat(e.target.value) || 0;
+      await saveEstoque();
+      renderEstoque();
+    });
+  });
+  list.querySelectorAll('[data-action="additem"]').forEach(btn=>{
+    btn.addEventListener('click', async (e)=>{
+      const rid = e.target.dataset.rid;
+      ESTOQUE.receitas[rid].itens.push({ materialId:'', qtd:1 });
+      await saveEstoque();
+      renderEstoque();
+    });
+  });
+  list.querySelectorAll('[data-action="delitem"]').forEach(btn=>{
+    btn.addEventListener('click', async (e)=>{
+      const rid = e.target.dataset.rid, idx = parseInt(e.target.dataset.idx);
+      ESTOQUE.receitas[rid].itens.splice(idx,1);
+      await saveEstoque();
+      renderEstoque();
+    });
+  });
+  list.querySelectorAll('[data-action="delrecipe"]').forEach(btn=>{
+    btn.addEventListener('click', async (e)=>{
+      if(!confirm('Excluir essa receita?')) return;
+      delete ESTOQUE.receitas[e.target.dataset.rid];
+      await saveEstoque();
+      renderEstoque();
+    });
+  });
+}
+
+(async function init(){
+  await loadAll();
+  render();
+  renderLucro();
+})();
+</script>
+</body>
+</html>
