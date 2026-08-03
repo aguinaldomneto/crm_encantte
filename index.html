@@ -430,7 +430,7 @@
 </div>
 
 <script>
-const GAS_URL = 'https://script.google.com/macros/s/AKfycbzk_YmYS0tICzHg1XTwwnf87l8tW3B-TsIEqQDFoxG344b9EMUqEw9OwgxLn-SBMXPKQA/exec';
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbw4wPKUk3utUGL9mgpXvZrpNlMCREJYAB5TxEg4NKIK/exec';
 const GAS_TOKEN = 'RkIoAh-M0NTpdOVwMHwDg0YWODDp4dab';
 
 const STORE_KEY = 'orders-data-v1';
@@ -567,7 +567,7 @@ document.getElementById('fileInput').addEventListener('change', handleFile);
 let pendingImageLineId = null;
 
 function resizeImageToBase64(file, maxDim, quality){
-  maxDim = maxDim || 900; quality = quality || 0.72;
+  maxDim = maxDim || 700; quality = quality || 0.6;
   return new Promise((resolve, reject)=>{
     const reader = new FileReader();
     reader.onload = (e)=>{
@@ -611,6 +611,24 @@ async function uploadImageForLine(lineId, file){
     console.error(err);
     if(btn){ btn.disabled = false; btn.textContent = line.imagemUrl ? '↻' : '📷 imagem'; }
   }
+}
+
+function driveIdFromUrl(url){
+  const i = url.lastIndexOf('/d/');
+  return i === -1 ? '' : url.substring(i + 3);
+}
+
+// Apaga do Drive as imagens de pedidos que saíram do manifesto — mantém o
+// espaço usado sob controle. Roda em segundo plano, sem travar a tela.
+async function deleteImages(urls){
+  const ids = urls.map(driveIdFromUrl).filter(Boolean);
+  await Promise.all(ids.map(fileId =>
+    fetch(GAS_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'deleteImage', token: GAS_TOKEN, fileId })
+    }).catch(err => console.error('falha ao apagar imagem', fileId, err))
+  ));
 }
 
 document.getElementById('imgFileInput').addEventListener('change', (e)=>{
@@ -731,14 +749,19 @@ function ingestRows(rows){
   // Sincroniza o MANIFESTO DE ENVIO: remove pedidos cujo número não veio
   // nesta planilha (já foi enviado/saiu da lista "a enviar" da Shopee).
   // O histórico de vendas (DB.salesHistory) NÃO é afetado por isso.
+  // As imagens anexadas a esses pedidos removidos também são apagadas do Drive.
   let removed = 0;
+  const imagesToDelete = [];
   for(const lineId of Object.keys(DB.lines)){
-    const pid = String(DB.lines[lineId].pedidoId);
+    const line = DB.lines[lineId];
+    const pid = String(line.pedidoId);
     if(!newPedidoIds.has(pid)){
+      if(line.imagemUrl) imagesToDelete.push(line.imagemUrl);
       delete DB.lines[lineId];
       removed++;
     }
   }
+  if(imagesToDelete.length) deleteImages(imagesToDelete);
 
   saveDB().then(()=>{ render(); renderLucro(); });
   alert(`Planilha importada: ${added} pedido(s) novo(s), ${updated} atualizado(s), ${removed} removido(s) do manifesto (não estavam mais na planilha).`);
@@ -788,8 +811,10 @@ document.getElementById('restoreInput').addEventListener('change', (ev)=>{
 });
 
 document.getElementById('clearAllBtn').addEventListener('click', async ()=>{
-  if(!confirm('Isso vai apagar TODOS os pedidos salvos. Tem certeza? (dica: baixe um backup antes)')) return;
-  DB = { lines: {} };
+  if(!confirm('Isso vai apagar TODOS os pedidos do manifesto (o histórico de vendas da aba Lucro é mantido). Tem certeza? (dica: baixe um backup antes)')) return;
+  const urls = Object.values(DB.lines).map(l=>l.imagemUrl).filter(Boolean);
+  if(urls.length) deleteImages(urls);
+  DB.lines = {};
   await saveDB();
   render(); renderLucro();
 });
