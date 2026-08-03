@@ -171,6 +171,14 @@
     padding:5px 9px; cursor:pointer; white-space:nowrap;
   }
   .ship-btn.done{ background:var(--sage); color:var(--paper); }
+  .help-ic{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:14px; height:14px; border-radius:50%; border:1.5px solid var(--paper);
+    color:var(--paper); font-size:9.5px; font-weight:700; cursor:help;
+    vertical-align:middle; opacity:0.85;
+  }
+  tbody tr.pronto{ background:var(--sage-bg); }
+  tbody tr.pronto:hover{ background:var(--sage-bg); }
   .empty{ padding:50px 20px; text-align:center; color:var(--ink-soft); }
   .empty b{ display:block; font-family:'Archivo Black',sans-serif; font-size:16px; color:var(--ink); margin-bottom:8px;}
 
@@ -291,8 +299,8 @@
 
     <div class="tabs" id="tabs">
       <div class="tab active" data-tab="hoje">Enviar hoje</div>
-      <div class="tab" data-tab="pendentes">Todos pendentes</div>
-      <div class="tab" data-tab="enviados">Enviados</div>
+      <div class="tab" data-tab="pendentes">Todos</div>
+      <div class="tab" data-tab="enviados">Prontos</div>
     </div>
     <div class="tabs" id="typeTabs" style="border-top:none; margin-top:0;">
       <div class="tab active" data-type="todos">Todos os tipos</div>
@@ -304,7 +312,7 @@
       <table id="ordersTable">
         <thead>
           <tr>
-            <th style="width:30px"></th>
+            <th style="width:110px">Pronto <span class="help-ic" title="Marca o pedido como já feito, aguardando postagem. Não remove ele da lista — só destaca em verde.">?</span></th>
             <th>Envio até</th>
             <th>Produto</th>
             <th>Variação</th>
@@ -313,7 +321,6 @@
             <th>Destinatária</th>
             <th>Obs. compradora</th>
             <th>Nota</th>
-            <th></th>
           </tr>
         </thead>
         <tbody id="tbody"></tbody>
@@ -750,9 +757,9 @@ function render(){
 
     const dStr = l.dataEnvio ? dateOnlyStr(new Date(l.dataEnvio)) : '';
     if(currentTab === 'hoje'){
-      return !l.enviado && dStr && dStr <= hojeLimite;
+      return dStr && dStr <= hojeLimite;
     }else if(currentTab === 'pendentes'){
-      return !l.enviado;
+      return true;
     }else{
       return l.enviado;
     }
@@ -760,16 +767,16 @@ function render(){
 
   list.sort((a,b)=> (a.dataEnvio||'').localeCompare(b.dataEnvio||''));
 
-  const pendentes = all.filter(l=>!l.enviado);
-  const hojeCount = pendentes.filter(l=>{
+  const hojeCount = all.filter(l=>{
     const dStr = l.dataEnvio ? dateOnlyStr(new Date(l.dataEnvio)) : '';
     return dStr && dStr <= hojeLimite;
   }).length;
-  const enviadosCount = all.filter(l=>l.enviado).length;
+  const prontosCount = all.filter(l=>l.enviado).length;
+  const naoPontosCount = all.length - prontosCount;
   document.getElementById('stats').innerHTML = `
     <div class="stat hot"><div class="num">${hojeCount}</div><div class="lbl">Enviar hoje</div></div>
-    <div class="stat"><div class="num">${pendentes.length}</div><div class="lbl">Pendentes</div></div>
-    <div class="stat done"><div class="num">${enviadosCount}</div><div class="lbl">Enviados</div></div>
+    <div class="stat"><div class="num">${naoPontosCount}</div><div class="lbl">Ainda não prontos</div></div>
+    <div class="stat done"><div class="num">${prontosCount}</div><div class="lbl">Prontos</div></div>
     <div class="stat"><div class="num">${all.length}</div><div class="lbl">Total no manifesto</div></div>
   `;
 
@@ -788,7 +795,7 @@ function render(){
 
   if(list.length === 0){
     const tr = document.createElement('tr');
-    tr.innerHTML = `<td colspan="10" style="padding:30px;text-align:center;color:var(--ink-soft)">Nada por aqui nesta aba.</td>`;
+    tr.innerHTML = `<td colspan="9" style="padding:30px;text-align:center;color:var(--ink-soft)">Nada por aqui nesta aba.</td>`;
     tbody.appendChild(tr);
     return;
   }
@@ -804,10 +811,10 @@ function render(){
     const gCount = groupCount[l.pedidoId];
 
     const tr = document.createElement('tr');
-    tr.className = (l.enviado ? 'done ' : '') + (isOverdue ? 'overdue' : (isToday ? 'today' : ''));
+    tr.className = l.enviado ? 'pronto' : (isOverdue ? 'overdue' : (isToday ? 'today' : ''));
     const dateClass = isOverdue ? 'overdue-txt' : (isToday ? 'today-txt' : '');
     tr.innerHTML = `
-      <td><input type="checkbox" class="shipcheck" ${l.enviado?'checked':''} data-id="${l.id}"></td>
+      <td><button class="ship-btn ${l.enviado?'done':''}" data-id="${l.id}">${l.enviado?'✓ pronto':'Pronto'}</button></td>
       <td class="date-cell ${dateClass}">${fmtDate(d)}</td>
       <td>${escapeHtml(l.produto)}</td>
       <td>${escapeHtml(l.variacao)}</td>
@@ -816,19 +823,10 @@ function render(){
       <td>${escapeHtml(l.destinatario)}</td>
       <td class="obs">${escapeHtml(l.obs)||''}</td>
       <td><input type="text" class="note-input" data-id="${l.id}" value="${escapeAttr(l.nota)}" placeholder="anotar..."></td>
-      <td><button class="ship-btn ${l.enviado?'done':''}" data-id="${l.id}">${l.enviado?'✓ enviado':'marcar enviado'}</button></td>
     `;
     tbody.appendChild(tr);
   }
 
-  tbody.querySelectorAll('.shipcheck').forEach(cb=>{
-    cb.addEventListener('change', async (e)=>{
-      const id = e.target.dataset.id;
-      DB.lines[id].enviado = e.target.checked;
-      await saveDB();
-      render();
-    });
-  });
   tbody.querySelectorAll('.ship-btn').forEach(btn=>{
     btn.addEventListener('click', async (e)=>{
       const id = e.target.dataset.id;
