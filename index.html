@@ -179,6 +179,19 @@
   }
   tbody tr.pronto{ background:var(--sage-bg); }
   tbody tr.pronto:hover{ background:var(--sage-bg); }
+  .img-cell{ text-align:center; }
+  .img-wrap{ display:flex; flex-direction:column; align-items:center; gap:4px; }
+  .order-thumb{
+    width:76px; height:76px; object-fit:cover; border:2px solid var(--ink);
+    cursor:zoom-in; display:block;
+  }
+  .img-btn{
+    border:2px solid var(--ink); background:var(--paper); color:var(--ink);
+    font-family:'Space Mono',monospace; font-size:10px; font-weight:700;
+    padding:5px 7px; cursor:pointer; white-space:nowrap;
+  }
+  .img-btn.small{ padding:3px 6px; font-size:12px; }
+  .img-btn:disabled{ opacity:0.5; cursor:wait; }
   .empty{ padding:50px 20px; text-align:center; color:var(--ink-soft); }
   .empty b{ display:block; font-family:'Archivo Black',sans-serif; font-size:16px; color:var(--ink); margin-bottom:8px;}
 
@@ -264,6 +277,19 @@
     .stamp-badge{font-size:11px; padding:6px 10px;}
     table{font-size:11.5px;}
   }
+
+  @media print{
+    body{ background:white; padding:0; }
+    header{ box-shadow:none; }
+    header::after{ display:none; }
+    .controls, .view-switch, #storageBanner, .tabs, footer, .stat, .stats{ display:none !important; }
+    .ship-btn, .img-btn{ display:none !important; }
+    .tablewrap{ border-top:2px solid var(--ink); overflow:visible; }
+    table{ font-size:10.5px; }
+    tbody tr.pronto{ background:#eef3ec !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    .order-thumb{ width:50px; height:50px; }
+    #viewLucro, #viewEstoque{ display:none !important; }
+  }
 </style>
 </head>
 <body>
@@ -280,6 +306,8 @@
     <div class="controls">
       <button class="btn" id="uploadBtn">⇪ Subir planilha (.xlsx)</button>
       <input type="file" id="fileInput" accept=".xlsx,.xls">
+      <input type="file" id="imgFileInput" accept="image/*" style="display:none">
+      <button class="btn secondary" id="printBtn">🖨 Imprimir manifesto</button>
       <input type="text" id="search" placeholder="buscar produto, compradora, destinatária...">
       <button class="btn secondary" id="backupBtn">⇩ Baixar backup</button>
       <button class="btn secondary" id="restoreBtn">⇧ Restaurar backup</button>
@@ -320,6 +348,7 @@
             <th>Compradora</th>
             <th>Destinatária</th>
             <th>Obs. compradora</th>
+            <th style="width:90px">Imagem <span class="help-ic" title="Anexa um print da conversa/pedido da cliente, pra lembrar o modelo pedido.">?</span></th>
             <th>Nota</th>
           </tr>
         </thead>
@@ -533,6 +562,78 @@ async function saveDB(){ await saveAll(); }
 
 document.getElementById('uploadBtn').addEventListener('click', ()=> document.getElementById('fileInput').click());
 document.getElementById('fileInput').addEventListener('change', handleFile);
+
+/* ---- Anexar imagem do pedido (chat da cliente) ---- */
+let pendingImageLineId = null;
+
+function resizeImageToBase64(file, maxDim, quality){
+  maxDim = maxDim || 900; quality = quality || 0.72;
+  return new Promise((resolve, reject)=>{
+    const reader = new FileReader();
+    reader.onload = (e)=>{
+      const img = new Image();
+      img.onload = ()=>{
+        let w = img.width, h = img.height;
+        if(w > h){ if(w > maxDim){ h = Math.round(h * maxDim / w); w = maxDim; } }
+        else{ if(h > maxDim){ w = Math.round(w * maxDim / h); h = maxDim; } }
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', quality).split(',')[1]);
+      };
+      img.onerror = reject;
+      img.src = e.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+async function uploadImageForLine(lineId, file){
+  const line = DB.lines[lineId];
+  if(!line) return;
+  const btn = document.querySelector(`.img-btn[data-id="${lineId}"]`);
+  if(btn){ btn.disabled = true; btn.textContent = 'enviando...'; }
+  try{
+    const base64 = await resizeImageToBase64(file);
+    const res = await fetch(GAS_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'uploadImage', token: GAS_TOKEN, pedidoId: line.pedidoId, mimeType: 'image/jpeg', base64 })
+    });
+    const json = await res.json();
+    if(json.error) throw new Error(json.error);
+    line.imagemUrl = json.url;
+    await saveDB();
+    render();
+  }catch(err){
+    alert('Não consegui enviar a imagem. Confira sua conexão e tenta de novo.');
+    console.error(err);
+    if(btn){ btn.disabled = false; btn.textContent = line.imagemUrl ? '↻' : '📷 imagem'; }
+  }
+}
+
+document.getElementById('imgFileInput').addEventListener('change', (e)=>{
+  const file = e.target.files[0];
+  if(file && pendingImageLineId) uploadImageForLine(pendingImageLineId, file);
+  e.target.value = '';
+  pendingImageLineId = null;
+});
+
+/* ---- Imprimir manifesto completo ---- */
+document.getElementById('printBtn').addEventListener('click', ()=>{
+  currentView = 'envios';
+  currentTab = 'pendentes';
+  currentType = 'todos';
+  document.querySelectorAll('.view-btn').forEach(b=>b.classList.toggle('active', b.dataset.view==='envios'));
+  document.getElementById('viewEnvios').style.display = '';
+  document.getElementById('viewLucro').style.display = 'none';
+  document.getElementById('viewEstoque').style.display = 'none';
+  document.querySelectorAll('#tabs .tab').forEach(x=>x.classList.toggle('active', x.dataset.tab==='pendentes'));
+  document.querySelectorAll('#typeTabs .tab').forEach(x=>x.classList.toggle('active', x.dataset.type==='todos'));
+  render();
+  setTimeout(()=> window.print(), 150);
+});
 
 function handleFile(ev){
   const file = ev.target.files[0];
@@ -795,7 +896,7 @@ function render(){
 
   if(list.length === 0){
     const tr = document.createElement('tr');
-    tr.innerHTML = `<td colspan="9" style="padding:30px;text-align:center;color:var(--ink-soft)">Nada por aqui nesta aba.</td>`;
+    tr.innerHTML = `<td colspan="10" style="padding:30px;text-align:center;color:var(--ink-soft)">Nada por aqui nesta aba.</td>`;
     tbody.appendChild(tr);
     return;
   }
@@ -822,6 +923,12 @@ function render(){
       <td>${escapeHtml(l.comprador)}</td>
       <td>${escapeHtml(l.destinatario)}</td>
       <td class="obs">${escapeHtml(l.obs)||''}</td>
+      <td class="img-cell">
+        <div class="img-wrap">
+          ${l.imagemUrl ? `<img src="${l.imagemUrl}" class="order-thumb" data-id="${l.id}" title="Clique pra ampliar">` : ''}
+          <button class="img-btn ${l.imagemUrl?'small':''}" data-id="${l.id}">${l.imagemUrl ? '↻' : '📷 imagem'}</button>
+        </div>
+      </td>
       <td><input type="text" class="note-input" data-id="${l.id}" value="${escapeAttr(l.nota)}" placeholder="anotar..."></td>
     `;
     tbody.appendChild(tr);
@@ -834,6 +941,15 @@ function render(){
       await saveDB();
       render();
     });
+  });
+  tbody.querySelectorAll('.img-btn').forEach(btn=>{
+    btn.addEventListener('click', (e)=>{
+      pendingImageLineId = e.target.dataset.id;
+      document.getElementById('imgFileInput').click();
+    });
+  });
+  tbody.querySelectorAll('.order-thumb').forEach(img=>{
+    img.addEventListener('click', (e)=> window.open(e.target.src, '_blank'));
   });
   tbody.querySelectorAll('.note-input').forEach(inp=>{
     inp.addEventListener('change', async (e)=>{
